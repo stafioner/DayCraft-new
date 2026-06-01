@@ -26,7 +26,7 @@ CREATE POLICY "用户可以查看自己的资料" ON public.user_profiles
 CREATE POLICY "管理员可查所有用户资料" ON public.user_profiles
   FOR SELECT USING (
     (auth.uid() = id)
-    OR ('admin' = ANY (coalesce(auth.jwt() -> 'roles', ARRAY[]::TEXT[])) )
+    OR (auth.jwt() -> 'roles') ? 'admin'
   );
 
 -- 用户可以更新自己的资料
@@ -36,7 +36,7 @@ CREATE POLICY "用户可以更新自己的资料" ON public.user_profiles
 -- 管理员可以更新所有用户资料
 CREATE POLICY "管理员可更新所有用户资料" ON public.user_profiles
   FOR UPDATE USING (
-    'admin' = ANY (coalesce(auth.jwt() -> 'roles', ARRAY[]::TEXT[]))
+    (auth.jwt() -> 'roles') ? 'admin'
   );
 
 -- =====================
@@ -227,7 +227,7 @@ CREATE POLICY "用户可以删除自己日报中的条目" ON public.report_item
 -- =====================
 
 -- 确保uuid扩展已启用
-CREATE EXTENSION "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- 创建工作分解表
 CREATE TABLE public.work_breakdown_items (
@@ -671,7 +671,6 @@ CREATE POLICY "管理员可查所有项目周报" ON public.project_weekly_repor
   );
 
 -- project_weekly_report_items
-CREATE POLICY "管理员可查所有项目周报条目" ON public.project_weekly_report_items
 CREATE POLICY "管理员可查所有项目周报条目" ON public.project_weekly_report_items
   FOR SELECT USING (
     report_id IN (
